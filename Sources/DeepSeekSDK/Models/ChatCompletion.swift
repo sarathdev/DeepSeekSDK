@@ -19,10 +19,13 @@ public struct ChatCompletion: Codable, Hashable, Sendable {
         public let content: String?
         /// The model's chain of thought. Present only in thinking mode.
         public let reasoningContent: String?
+        /// The functions the model wants you to run, if any.
+        public let toolCalls: [ToolCall]?
 
         enum CodingKeys: String, CodingKey {
             case content
             case reasoningContent = "reasoning_content"
+            case toolCalls = "tool_calls"
         }
     }
 

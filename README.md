@@ -4,7 +4,7 @@ A lightweight Swift package for the [DeepSeek API](https://api-docs.deepseek.com
 
 ## Status
 
-The SDK supports chat completions, streaming and non-streaming: multi-turn conversations, model selection, generation parameters, thinking controls, JSON output, usage statistics and finish reasons. Tool calling, image input and the beta endpoints are not implemented yet.
+The SDK supports chat completions, streaming and non-streaming: multi-turn conversations, model selection, generation parameters, thinking controls, JSON output, tool calling, usage statistics and finish reasons. Image input, DeepSeek's built-in web tools and the beta-only endpoints are not implemented yet.
 
 ## Requirements
 
@@ -113,6 +113,43 @@ let json = try await client.chat(request).choices.first?.message.content
 ```
 
 The API requires the prompt itself to ask for JSON. A reply cut off by the token limit may be incomplete JSON.
+
+### Tool calling
+
+Describe your functions, let the model ask for one, run it yourself, and send the result back:
+
+```swift
+struct WeatherArguments: Decodable { let location: String }
+
+let weather = Tool.function(
+    name: "get_weather",
+    description: "Get the current weather for a city.",
+    parameters: [
+        "type": "object",
+        "properties": ["location": ["type": "string"]],
+        "required": ["location"],
+    ]
+)
+
+var messages: [ChatMessage] = [.user("What's the weather in Paris?")]
+let first = try await client.chat(ChatCompletionRequest(messages: messages, tools: [weather]))
+
+if let reply = first.choices.first?.message, let call = reply.toolCalls?.first {
+    let arguments = try call.function.decodeArguments(as: WeatherArguments.self)
+    let result = lookUpWeather(in: arguments.location)   // your code
+
+    messages.append(.assistant(reply))                   // keeps the tool calls and reasoning
+    messages.append(.tool(result, toolCallID: call.id))
+    let second = try await client.chat(ChatCompletionRequest(messages: messages, tools: [weather]))
+    print(second.choices.first?.message.content ?? "")
+}
+```
+
+- Append the reply with `.assistant(reply)`, not `.assistant(reply.content)`. When a request has tools, the API requires each earlier assistant turn's reasoning to be sent back, and this form includes it.
+- The model can return several tool calls in one reply. Answer each with its own `.tool` message.
+- Arguments come from the model, so validate them before use.
+- `toolChoice` accepts `.auto`, `.off`, `.required` and `.function(name:)`. In thinking mode, the default, the API rejects `.required` and `.function(name:)` with HTTP 400; pass `thinking: .disabled` to use them.
+- When streaming, tool calls arrive as fragments in `delta.toolCalls`. Concatenate each fragment's `function.arguments` by `index`.
 
 ### Configuration
 

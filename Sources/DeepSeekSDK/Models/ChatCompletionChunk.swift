@@ -21,11 +21,32 @@ public struct ChatCompletionChunk: Codable, Hashable, Sendable {
         public let content: String?
         /// A fragment of the model's chain of thought, in thinking mode.
         public let reasoningContent: String?
+        /// Fragments of the tool calls the model is making.
+        public let toolCalls: [ToolCallDelta]?
 
         enum CodingKeys: String, CodingKey {
             case content
             case reasoningContent = "reasoning_content"
+            case toolCalls = "tool_calls"
         }
+    }
+
+    /// A fragment of one tool call.
+    ///
+    /// The first fragment for an ``index`` carries the call's `id`, `type`
+    /// and function name. Later fragments carry only more of the arguments
+    /// string; concatenate them in order.
+    public struct ToolCallDelta: Codable, Hashable, Sendable {
+        public struct FunctionDelta: Codable, Hashable, Sendable {
+            public let name: String?
+            public let arguments: String?
+        }
+
+        /// Which tool call this fragment belongs to.
+        public let index: Int
+        public let id: String?
+        public let type: String?
+        public let function: FunctionDelta?
     }
 
     /// The completion's identifier, the same on every chunk.

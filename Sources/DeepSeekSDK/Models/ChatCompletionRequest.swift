@@ -21,6 +21,10 @@ public struct ChatCompletionRequest: Codable, Hashable, Sendable {
     public var reasoningEffort: ReasoningEffort?
     /// Set to ``ResponseFormat/jsonObject`` for JSON output.
     public var responseFormat: ResponseFormat?
+    /// The functions the model may call.
+    public var tools: [Tool]?
+    /// Whether the model may, must, or must not call a tool.
+    public var toolChoice: ToolChoice?
 
     public init(
         model: DeepSeekModel = .flash,
@@ -31,7 +35,9 @@ public struct ChatCompletionRequest: Codable, Hashable, Sendable {
         stop: [String]? = nil,
         thinking: ThinkingMode? = nil,
         reasoningEffort: ReasoningEffort? = nil,
-        responseFormat: ResponseFormat? = nil
+        responseFormat: ResponseFormat? = nil,
+        tools: [Tool]? = nil,
+        toolChoice: ToolChoice? = nil
     ) {
         self.model = model
         self.messages = messages
@@ -42,6 +48,8 @@ public struct ChatCompletionRequest: Codable, Hashable, Sendable {
         self.thinking = thinking
         self.reasoningEffort = reasoningEffort
         self.responseFormat = responseFormat
+        self.tools = tools
+        self.toolChoice = toolChoice
     }
 
     enum CodingKeys: String, CodingKey {
@@ -54,5 +62,7 @@ public struct ChatCompletionRequest: Codable, Hashable, Sendable {
         case thinking
         case reasoningEffort = "reasoning_effort"
         case responseFormat = "response_format"
+        case tools
+        case toolChoice = "tool_choice"
     }
 }
